@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aplikasi Peminjaman Barang</title>
+<style>
+:root{--navy:#14213d;--blue:#2563eb;--bg:#f3f6fb;--muted:#64748b;--line:#e5eaf2;--green:#15803d;--orange:#c2410c;--red:#b91c1c}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:#172033}
+header{background:linear-gradient(120deg,#14213d,#1d4ed8);color:white;padding:24px max(20px,calc((100% - 1180px)/2));}
+header h1{margin:0 0 6px;font-size:clamp(22px,3vw,30px)}header p{margin:0;color:#dbeafe}
+.wrap{max-width:1180px;margin:24px auto;padding:0 18px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:18px}
+nav{display:flex;gap:8px;flex-wrap:wrap}.btn{border:0;border-radius:10px;padding:10px 14px;font-weight:650;cursor:pointer;background:#e8eef9;color:#1e3a8a}.btn.primary{background:var(--blue);color:white}.btn.dark{background:var(--navy);color:white}.btn.danger{background:#fee2e2;color:#991b1b}.btn.success{background:#dcfce7;color:#166534}.btn:focus,input:focus,select:focus,textarea:focus{outline:3px solid #bfdbfe;outline-offset:1px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}.stat,.panel{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 4px 16px #1e293b08}.stat{padding:18px}.stat span{color:var(--muted);font-size:13px}.stat strong{display:block;font-size:30px;margin-top:7px}.panel{padding:18px;margin-bottom:18px}.panel h2{font-size:18px;margin:0 0 14px}.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}.filters input{flex:1;min-width:220px}
+input,select,textarea{width:100%;padding:10px 11px;border:1px solid #cbd5e1;border-radius:9px;background:white;font:inherit;color:#172033}.filters select{max-width:190px}
+table{width:100%;border-collapse:collapse;min-width:850px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-size:14px}th{background:#f8fafc;color:#475569;font-size:12px;text-transform:uppercase;letter-spacing:.04em}td small{display:block;color:var(--muted);margin-top:3px}.table-wrap{overflow:auto}.badge{display:inline-block;border-radius:30px;padding:5px 9px;font-size:12px;font-weight:700}.borrowed{background:#ffedd5;color:#9a3412}.returned{background:#dcfce7;color:#166534}.late{background:#fee2e2;color:#991b1b}.actions{display:flex;gap:6px;flex-wrap:wrap}.actions .btn{padding:7px 9px;font-size:12px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;font-size:13px;font-weight:650;margin-bottom:6px;color:#475569}.field.full{grid-column:1/-1}.modal{position:fixed;inset:0;background:#0f172a99;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.modal.show{display:flex}.dialog{background:white;border-radius:16px;padding:22px;width:min(720px,100%);max-height:92vh;overflow:auto}.dialoghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.dialoghead h2{margin:0}.close{border:0;background:#f1f5f9;border-radius:8px;padding:7px 11px;cursor:pointer}.formbuttons{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.empty{text-align:center;padding:30px;color:var(--muted)}.notice{font-size:13px;color:#475569;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px;margin-top:12px}.hidden{display:none!important}footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.toolbar{align-items:flex-start}.stat strong{font-size:25px}}
+@media(max-width:390px){.stats{grid-template-columns:1fr 1fr}.stat{padding:13px}}
+</style>
+</head>
+<body>
+<header><h1>📦 Aplikasi Peminjaman Barang</h1><p>Pengelolaan peminjaman dan pengembalian barang sekolah</p></header>
+<main class="wrap">
+  <div class="toolbar">
+    <nav><button class="btn dark" id="tabDashboard">Dashboard</button><button class="btn" id="tabData">Data Peminjaman</button></nav>
+    <div class="actions"><button class="btn" id="exportBtn">Ekspor CSV</button><button class="btn primary" id="addBtn">＋ Tambah Peminjaman</button></div>
+  </div>
+  <section id="dashboard">
+    <div class="stats">
+      <div class="stat"><span>Total Transaksi</span><strong id="total">0</strong></div>
+      <div class="stat"><span>Sedang Dipinjam</span><strong id="active">0</strong></div>
+      <div class="stat"><span>Sudah Kembali</span><strong id="returned">0</strong></div>
+      <div class="stat"><span>Terlambat</span><strong id="late">0</strong></div>
+    </div>
+    <div class="panel"><h2>Peminjaman Terbaru</h2><div class="table-wrap"><table><thead><tr><th>No.</th><th>Peminjam</th><th>Barang</th><th>Tanggal Pinjam</th><th>Rencana Kembali</th><th>Status</th></tr></thead><tbody id="recentRows"></tbody></table></div></div>
+  </section>
+  <section id="dataSection" class="hidden">
+    <div class="panel">
+      <h2>Daftar Peminjaman</h2>
+      <div class="filters"><input id="search" placeholder="Cari nama peminjam, kelas, atau barang..."><select id="statusFilter"><option value="">Semua Status</option><option>Dipinjam</option><option>Kembali</option></select></div>
+      <div class="table-wrap"><table><thead><tr><th>No.</th><th>Peminjam</th><th>Barang</th><th>Jumlah</th><th>Tanggal Pinjam</th><th>Rencana Kembali</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="allRows"></tbody></table></div>
+      <div class="notice">Data tersimpan di browser/perangkat ini (localStorage), bukan di server. Ekspor CSV secara berkala untuk membuat salinan data.</div>
+    </div>
+  </section>
+</main>
+<footer>Aplikasi Peminjaman Barang · Versi HTML Statis untuk GitHub Pages</footer>
+
+<div class="modal" id="modal"><div class="dialog">
+  <div class="dialoghead"><h2 id="formTitle">Tambah Peminjaman</h2><button class="close" id="closeModal">✕</button></div>
+  <form id="loanForm">
+    <input type="hidden" id="recordId">
+    <div class="formgrid">
+      <div class="field"><label for="nama">Nama Peminjam *</label><input id="nama" required maxlength="100"></div>
+      <div class="field"><label for="kelas">Kelas / Bagian</label><input id="kelas" maxlength="60" placeholder="Contoh: XI RPL B"></div>
+      <div class="field"><label for="barang">Nama Barang *</label><input id="barang" required maxlength="120" placeholder="Contoh: Laptop"></div>
+      <div class="field"><label for="jumlah">Jumlah *</label><input id="jumlah" type="number" min="1" step="1" value="1" required></div>
+      <div class="field"><label for="kondisiPinjam">Kondisi Saat Dipinjam</label><select id="kondisiPinjam"><option>Baik</option><option>Rusak Ringan</option><option>Rusak</option></select></div>
+      <div class="field"><label for="tanggalPinjam">Tanggal Pinjam *</label><input id="tanggalPinjam" type="date" required></div>
+      <div class="field"><label for="rencana">Rencana Kembali</label><input id="rencana" type="date"></div>
+      <div class="field"><label for="status">Status</label><select id="status"><option>Dipinjam</option><option>Kembali</option></select></div>
+      <div class="field" id="returnDateField"><label for="tanggalKembali">Tanggal Kembali</label><input id="tanggalKembali" type="date"></div>
+      <div class="field" id="returnConditionField"><label for="kondisiKembali">Kondisi Saat Kembali</label><select id="kondisiKembali"><option>Belum diperiksa</option><option>Baik</option><option>Rusak Ringan</option><option>Rusak</option></select></div>
+      <div class="field full"><label for="keterangan">Keterangan</label><textarea id="keterangan" rows="2" maxlength="1000"></textarea></div>
+    </div>
+    <div class="formbuttons"><button type="button" class="btn" id="cancelBtn">Batal</button><button class="btn primary" type="submit">Simpan Data</button></div>
+  </form>
+</div></div>
+<script>
+const KEY='aplikasi_peminjaman_barang_v1';
+const $=id=>document.getElementById(id);
+let records=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}}
+function save(){localStorage.setItem(KEY,JSON.stringify(records));render()}
+function today(){return new Date().toISOString().slice(0,10)}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function isLate(r){return r.status==='Dipinjam'&&r.rencana&&r.rencana<today()}
+function statusBadge(r){return `<span class="badge ${isLate(r)?'late':r.status==='Kembali'?'returned':'borrowed'}">${isLate(r)?'Terlambat':r.status}</span>`}
+function render(){
+  const active=records.filter(r=>r.status==='Dipinjam').length, returned=records.filter(r=>r.status==='Kembali').length;
+  $('total').textContent=records.length;$('active').textContent=active;$('returned').textContent=returned;$('late').textContent=records.filter(isLate).length;
+  const sorted=[...records].sort((a,b)=>(b.created||'').localeCompare(a.created||''));
+  $('recentRows').innerHTML=sorted.slice(0,8).map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.nama)}</b><small>${esc(r.kelas||'-')}</small></td><td>${esc(r.barang)} × ${r.jumlah}</td><td>${esc(r.tanggalPinjam)}</td><td>${esc(r.rencana||'-')}</td><td>${statusBadge(r)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Belum ada data peminjaman.</td></tr>';
+  const q=$('search').value.toLowerCase(), st=$('statusFilter').value;
+  const filtered=sorted.filter(r=>(!st||r.status===st)&&[r.nama,r.kelas,r.barang].join(' ').toLowerCase().includes(q));
+  $('allRows').innerHTML=filtered.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.nama)}</b><small>${esc(r.kelas||'-')}</small></td><td>${esc(r.barang)}</td><td>${r.jumlah}</td><td>${esc(r.tanggalPinjam)}</td><td>${esc(r.rencana||'-')}</td><td>${statusBadge(r)}</td><td><div class="actions"><button class="btn" onclick="editRecord('${r.id}')">Edit</button>${r.status==='Dipinjam'?`<button class="btn success" onclick="returnRecord('${r.id}')">Kembalikan</button>`:''}<button class="btn danger" onclick="deleteRecord('${r.id}')">Hapus</button></div></td></tr>`).join('')||'<tr><td colspan="8" class="empty">Data tidak ditemukan.</td></tr>';
+}
+function showTab(tab){const dash=tab==='dashboard';$('dashboard').classList.toggle('hidden',!dash);$('dataSection').classList.toggle('hidden',dash);$('tabDashboard').className='btn '+(dash?'dark':'');$('tabData').className='btn '+(!dash?'dark':'')}
+$('tabDashboard').onclick=()=>showTab('dashboard');$('tabData').onclick=()=>showTab('data');$('search').oninput=render;$('statusFilter').onchange=render;
+function openForm(r){$('loanForm').reset();$('recordId').value=r?.id||'';$('formTitle').textContent=r?'Edit Peminjaman':'Tambah Peminjaman';
+$('nama').value=r?.nama||'';$('kelas').value=r?.kelas||'';$('barang').value=r?.barang||'';$('jumlah').value=r?.jumlah||1;$('kondisiPinjam').value=r?.kondisiPinjam||'Baik';$('tanggalPinjam').value=r?.tanggalPinjam||today();$('rencana').value=r?.rencana||'';$('status').value=r?.status||'Dipinjam';$('tanggalKembali').value=r?.tanggalKembali||'';$('kondisiKembali').value=r?.kondisiKembali||'Belum diperiksa';$('keterangan').value=r?.keterangan||'';$('modal').classList.add('show');}
+function closeForm(){$('modal').classList.remove('show')}
+$('addBtn').onclick=()=>openForm();$('closeModal').onclick=closeForm;$('cancelBtn').onclick=closeForm;$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeForm()});
+$('status').onchange=()=>{if($('status').value==='Kembali'&&!$('tanggalKembali').value)$('tanggalKembali').value=today()};
+$('loanForm').onsubmit=e=>{e.preventDefault();const id=$('recordId').value;const old=records.find(r=>r.id===id);const r={id:id||String(Date.now()),nama:$('nama').value.trim(),kelas:$('kelas').value.trim(),barang:$('barang').value.trim(),jumlah:Math.max(1,parseInt($('jumlah').value,10)||1),kondisiPinjam:$('kondisiPinjam').value,tanggalPinjam:$('tanggalPinjam').value,rencana:$('rencana').value,status:$('status').value,tanggalKembali:$('tanggalKembali').value,kondisiKembali:$('kondisiKembali').value,keterangan:$('keterangan').value.trim(),created:old?.created||new Date().toISOString()};if(r.status==='Kembali'&&!r.tanggalKembali)r.tanggalKembali=today();if(old)records=records.map(x=>x.id===id?r:x);else records.unshift(r);save();closeForm();showTab('data')};
+window.editRecord=id=>{const r=records.find(x=>x.id===id);if(r)openForm(r)};
+window.returnRecord=id=>{const r=records.find(x=>x.id===id);if(!r)return;r.status='Kembali';r.tanggalKembali=today();if(r.kondisiKembali==='Belum diperiksa')r.kondisiKembali='Baik';save()};
+window.deleteRecord=id=>{if(confirm('Hapus data peminjaman ini?')){records=records.filter(r=>r.id!==id);save()}};
+$('exportBtn').onclick=()=>{if(!records.length){alert('Belum ada data untuk diekspor.');return}const cols=['nama','kelas','barang','jumlah','kondisiPinjam','tanggalPinjam','rencana','tanggalKembali','kondisiKembali','status','keterangan'];const csv=[cols.join(';'),...records.map(r=>cols.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(';'))].join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='data-peminjaman-barang.csv';a.click();URL.revokeObjectURL(a.href)};
+render();
+</script>
+</body></html>
